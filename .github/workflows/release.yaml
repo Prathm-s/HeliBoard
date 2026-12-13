@@ -33,7 +33,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-          echo "$SIGNING_KEY" | base64 --decode > keystore.jks
+          echo "$SIGNING_KEY" | tr -d '[:space:]' | base64 --decode > keystore.jks
+          keytool -list -keystore keystore.jks -storepass "$KEY_STORE_PASSWORD"
           APK_IN=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           "$BUILD_TOOLS/zipalign" -v -p 4 "$APK_IN" app/build/outputs/apk/release/aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
