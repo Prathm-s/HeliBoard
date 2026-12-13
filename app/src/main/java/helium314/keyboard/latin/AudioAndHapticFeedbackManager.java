@@ -8,6 +8,8 @@ package helium314.keyboard.latin;
 
 import android.content.Context;
 import android.media.AudioManager;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.os.Vibrator;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -25,6 +27,11 @@ import helium314.keyboard.latin.settings.SettingsValues;
  */
 public final class AudioAndHapticFeedbackManager {
     private AudioManager mAudioManager;
+    private SoundPool mSoundPool;
+    private int mSoundStandard;
+    private int mSoundDelete;
+    private int mSoundSpace;
+    private int mSoundReturn;
     private Vibrator mVibrator;
 
     private SettingsValues mSettingsValues;
@@ -49,6 +56,21 @@ public final class AudioAndHapticFeedbackManager {
     private void initInternal(final Context context) {
         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         mVibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        final AudioAttributes attrs = new AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build();
+
+        mSoundPool = new SoundPool.Builder()
+                .setMaxStreams(6)
+                .setAudioAttributes(attrs)
+                .build();
+
+        // Replace these with your exact filenames in res/raw/ (without extensions)
+        mSoundStandard = mSoundPool.load(context, R.raw.key_standard, 1);
+        mSoundDelete = mSoundPool.load(context, R.raw.key_delete, 1);
+        mSoundSpace = mSoundPool.load(context, R.raw.key_space, 1);
+        mSoundReturn = mSoundPool.load(context, R.raw.key_return, 1);
     }
 
     public void performHapticAndAudioFeedback(
@@ -95,6 +117,30 @@ public final class AudioAndHapticFeedbackManager {
             case Constants.CODE_SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR;
             default -> AudioManager.FX_KEYPRESS_STANDARD;
         };
+        if (mSoundPool != null) {
+            final int soundId;
+            switch (code) {
+                case KeyCode.DELETE:
+                    soundId = mSoundDelete;
+                    break;
+                case Constants.CODE_ENTER:
+                    soundId = mSoundReturn;
+                    break;
+                case Constants.CODE_SPACE:
+                    soundId = mSoundSpace;
+                    break;
+                default:
+                    soundId = mSoundStandard;
+                    break;
+            }
+
+            float volume = mSettingsValues.mKeypressSoundVolume;
+            if (volume < 0f) {
+                volume = 0.5f;
+            }
+            mSoundPool.play(soundId, volume, volume, 1, 0, 1.0f);
+            return;
+        }
         mAudioManager.playSoundEffect(sound, mSettingsValues.mKeypressSoundVolume);
     }
 
